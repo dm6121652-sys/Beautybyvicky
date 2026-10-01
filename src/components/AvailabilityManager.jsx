@@ -10,15 +10,17 @@ export default function AvailabilityManager({ onMessage }) {
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [dailyLimit, setDailyLimit] = useState(3)
+  const [homeServiceFee, setHomeServiceFee] = useState(150000)
 
   const load = async () => {
     const [{ data, error }, settings] = await Promise.all([
       supabase.from('unavailable_dates').select('*').gte('unavailable_date', today).order('unavailable_date'),
-      supabase.from('business_settings').select('daily_booking_limit').eq('id', true).maybeSingle()
+      supabase.from('business_settings').select('daily_booking_limit,home_service_fee').eq('id', true).maybeSingle()
     ])
     if (error) { onMessage('Could not load unavailable dates. Run the updated SQL setup first.'); return }
     setDates(data || [])
     if (settings.data?.daily_booking_limit) setDailyLimit(settings.data.daily_booking_limit)
+    if (settings.data?.home_service_fee != null) setHomeServiceFee(settings.data.home_service_fee)
   }
 
   useEffect(() => { load() }, [])
@@ -43,14 +45,14 @@ export default function AvailabilityManager({ onMessage }) {
 
   const saveLimit = async (event) => {
     event.preventDefault(); setBusy(true)
-    const { error } = await supabase.from('business_settings').update({ daily_booking_limit: Number(dailyLimit) }).eq('id', true)
+    const { error } = await supabase.from('business_settings').update({ daily_booking_limit: Number(dailyLimit), home_service_fee: Number(homeServiceFee) }).eq('id', true)
     setBusy(false)
     onMessage(error ? `Could not save daily limit: ${error.message}` : 'Daily booking limit updated.')
   }
 
   return <div className="max-w-3xl">
     <div className="mb-7"><p className="text-sm text-[#817576]">Block dates when Vicky is unavailable. Clients cannot submit a request for any date shown below.</p></div>
-    <form onSubmit={saveLimit} className="mb-6 rounded-2xl border border-[#ede6e2] bg-white p-5 sm:p-6"><h2 className="font-serif text-xl">Daily booking capacity</h2><p className="mt-1 text-sm text-[#817576]">Once this number of requests is reached for a date, new clients will see “fully booked.”</p><div className="mt-4 flex flex-wrap items-end gap-3"><label><span className="mb-2 block text-xs font-bold text-[#776a6b]">Maximum bookings per day</span><input required min="1" max="100" type="number" value={dailyLimit} onChange={e => setDailyLimit(e.target.value)} className="w-44 rounded-xl border border-[#e4dbd7] px-3 py-2.5 text-sm outline-none focus:border-[#a96369]"/></label><button disabled={busy} className="rounded-xl bg-[#382425] px-5 py-3 text-xs font-bold text-white disabled:opacity-60">Save capacity</button></div></form>
+    <form onSubmit={saveLimit} className="mb-6 rounded-2xl border border-[#ede6e2] bg-white p-5 sm:p-6"><h2 className="font-serif text-xl">Booking & home-service settings</h2><p className="mt-1 text-sm text-[#817576]">Set the daily capacity and the additional fee charged when a client chooses Home Service.</p><div className="mt-4 flex flex-wrap items-end gap-3"><label><span className="mb-2 block text-xs font-bold text-[#776a6b]">Maximum bookings per day</span><input required min="1" max="100" type="number" value={dailyLimit} onChange={e => setDailyLimit(e.target.value)} className="w-44 rounded-xl border border-[#e4dbd7] px-3 py-2.5 text-sm outline-none focus:border-[#a96369]"/></label><label><span className="mb-2 block text-xs font-bold text-[#776a6b]">Home-service add-on (₦)</span><input required min="0" step="1000" type="number" value={homeServiceFee} onChange={e => setHomeServiceFee(e.target.value)} className="w-52 rounded-xl border border-[#e4dbd7] px-3 py-2.5 text-sm outline-none focus:border-[#a96369]"/></label><button disabled={busy} className="rounded-xl bg-[#382425] px-5 py-3 text-xs font-bold text-white disabled:opacity-60">Save settings</button></div></form>
     <form onSubmit={blockDate} className="rounded-2xl border border-[#ede6e2] bg-white p-5 sm:p-6">
       <h2 className="font-serif text-xl">Block a date</h2>
       <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_1.5fr_auto] sm:items-end">

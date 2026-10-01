@@ -25,6 +25,12 @@ CREATE TABLE IF NOT EXISTS public.bookings (
 -- Ensure the phone column exists for existing installations
 ALTER TABLE public.bookings
   ADD COLUMN IF NOT EXISTS phone TEXT;
+ALTER TABLE public.bookings
+  ADD COLUMN IF NOT EXISTS whatsapp_opt_in BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE public.bookings
+  ADD COLUMN IF NOT EXISTS whatsapp_last_inbound_at TIMESTAMPTZ;
+ALTER TABLE public.bookings
+  ADD COLUMN IF NOT EXISTS email_confirmation_sent_at TIMESTAMPTZ;
 
 -- Use Nigerian naira for all new bookings and existing dashboard labels.
 ALTER TABLE public.bookings
@@ -51,7 +57,8 @@ INSERT INTO public.services (title, description, price, image_url, sort_order)
 VALUES
   ('Bridal Glam', 'Flawless, long-lasting makeup tailored for your special day. Includes a full consultation, skin prep, and premium lashes.', 'From ₦50,000', 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?q=80&w=800&auto=format&fit=crop', 1),
   ('Soft Glam', 'A beautifully blended, radiant look perfect for events, photoshoots, or date nights. Enhances your features without feeling heavy.', 'From ₦30,000', 'https://images.unsplash.com/photo-1512496015851-a1cbfc38d011?q=80&w=800&auto=format&fit=crop', 2),
-  ('Editorial & Creative', 'Bold, artistic makeup for fashion shoots and creative projects. Designed to look striking on camera under professional lighting.', 'Custom', 'https://images.unsplash.com/photo-1616683693504-3ea7e9ad6fec?q=80&w=800&auto=format&fit=crop', 3)
+  ('Editorial & Creative', 'Bold, artistic makeup for fashion shoots and creative projects. Designed to look striking on camera under professional lighting.', 'Custom', 'https://images.unsplash.com/photo-1616683693504-3ea7e9ad6fec?q=80&w=800&auto=format&fit=crop', 3),
+  ('Home Service', 'Premium makeup artistry brought to your location. The final amount may vary depending on distance, timing, and any additional logistics.', 'From ₦70,000', 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?q=80&w=800&auto=format&fit=crop', 4)
 ON CONFLICT (title) DO NOTHING;
 
 -- 2b) Dates Vicky is unavailable for appointments.
@@ -67,10 +74,17 @@ CREATE TABLE IF NOT EXISTS public.unavailable_dates (
 CREATE TABLE IF NOT EXISTS public.business_settings (
   id BOOLEAN PRIMARY KEY DEFAULT true CHECK (id = true),
   daily_booking_limit INTEGER NOT NULL DEFAULT 3 CHECK (daily_booking_limit > 0),
+  home_service_fee NUMERIC(12,2) NOT NULL DEFAULT 150000 CHECK (home_service_fee >= 0),
   updated_at TIMESTAMPTZ DEFAULT now()
 );
-INSERT INTO public.business_settings (id, daily_booking_limit)
-VALUES (true, 3)
+ALTER TABLE public.business_settings
+  ADD COLUMN IF NOT EXISTS home_service_fee NUMERIC(12,2) DEFAULT 150000;
+UPDATE public.business_settings
+  SET home_service_fee = 150000
+  WHERE home_service_fee IS NULL;
+
+INSERT INTO public.business_settings (id, daily_booking_limit, home_service_fee)
+VALUES (true, 3, 150000)
 ON CONFLICT (id) DO NOTHING;
 
 -- 3) Development policies for the public booking form and the current
@@ -132,15 +146,62 @@ DROP POLICY IF EXISTS "Admin UI can update business settings" ON public.business
 CREATE POLICY "Admin UI can update business settings"
   ON public.business_settings FOR UPDATE TO anon USING (true) WITH CHECK (true);
 
+-- The secure dashboard signs in as this Supabase Auth user. These policies
+-- allow that account to read and manage the same records after sign-in.
+DROP POLICY IF EXISTS "Vicky can manage bookings" ON public.bookings;
+CREATE POLICY "Vicky can manage bookings"
+  ON public.bookings FOR ALL TO authenticated
+  USING ((auth.jwt() ->> 'email') = 'matthewvic217@gmail.com')
+  WITH CHECK ((auth.jwt() ->> 'email') = 'matthewvic217@gmail.com');
+
+DROP POLICY IF EXISTS "Vicky can manage assets" ON public.assets;
+CREATE POLICY "Vicky can manage assets"
+  ON public.assets FOR ALL TO authenticated
+  USING ((auth.jwt() ->> 'email') = 'matthewvic217@gmail.com')
+  WITH CHECK ((auth.jwt() ->> 'email') = 'matthewvic217@gmail.com');
+
+DROP POLICY IF EXISTS "Vicky can manage services" ON public.services;
+CREATE POLICY "Vicky can manage services"
+  ON public.services FOR ALL TO authenticated
+  USING ((auth.jwt() ->> 'email') = 'matthewvic217@gmail.com')
+  WITH CHECK ((auth.jwt() ->> 'email') = 'matthewvic217@gmail.com');
+
+DROP POLICY IF EXISTS "Vicky can manage unavailable dates" ON public.unavailable_dates;
+CREATE POLICY "Vicky can manage unavailable dates"
+  ON public.unavailable_dates FOR ALL TO authenticated
+  USING ((auth.jwt() ->> 'email') = 'matthewvic217@gmail.com')
+  WITH CHECK ((auth.jwt() ->> 'email') = 'matthewvic217@gmail.com');
+
+DROP POLICY IF EXISTS "Vicky can manage business settings" ON public.business_settings;
+CREATE POLICY "Vicky can manage business settings"
+  ON public.business_settings FOR ALL TO authenticated
+  USING ((auth.jwt() ->> 'email') = 'matthewvic217@gmail.com')
+  WITH CHECK ((auth.jwt() ->> 'email') = 'matthewvic217@gmail.com');
+
+DROP POLICY IF EXISTS "Vicky can manage public uploads" ON storage.objects;
+CREATE POLICY "Vicky can manage public uploads"
+  ON storage.objects FOR ALL TO authenticated
+  USING (bucket_id = 'public' AND (auth.jwt() ->> 'email') = 'matthewvic217@gmail.com')
+  WITH CHECK (bucket_id = 'public' AND (auth.jwt() ->> 'email') = 'matthewvic217@gmail.com');
+
 -- Atomically checks both blocked dates and capacity, then creates a request.
 -- This avoids two people taking the last slot at the same time.
-CREATE OR REPLACE FUNCTION public.create_booking_request(
+DROP FUNCTION IF EXISTS public.create_booking_request(TEXT, TEXT, TEXT, TEXT, DATE, TEXT);
+DROP FUNCTION IF EXISTS public.create_booking_request(TEXT, TEXT, TEXT, TEXT, DATE, TEXT, BOOLEAN);
+DROP FUNCTION IF EXISTS public.create_booking_request(TEXT, TEXT, TEXT, TEXT, DATE, TEXT, BOOLEAN, NUMERIC, TEXT);
+DROP FUNCTION IF EXISTS public.create_booking_request(TEXT, TEXT, TEXT, TEXT, DATE, TEXT, BOOLEAN, NUMERIC, TEXT, TEXT);
+
+CREATE FUNCTION public.create_booking_request(
   p_customer_name TEXT,
   p_phone TEXT,
   p_email TEXT,
   p_service TEXT,
   p_preferred_date DATE,
-  p_notes TEXT DEFAULT NULL
+  p_notes TEXT DEFAULT NULL,
+  p_whatsapp_opt_in BOOLEAN DEFAULT false,
+  p_amount NUMERIC DEFAULT 0,
+  p_appointment_type TEXT DEFAULT 'studio',
+  p_home_address TEXT DEFAULT NULL
 )
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -149,7 +210,10 @@ SET search_path = public
 AS $$
 DECLARE
   booking_limit INTEGER;
+  home_service_fee_value NUMERIC;
   existing_bookings INTEGER;
+  new_booking_id BIGINT;
+  total_amount NUMERIC;
 BEGIN
   IF p_preferred_date < CURRENT_DATE THEN
     RETURN jsonb_build_object('ok', false, 'message', 'Please choose a future date.');
@@ -157,20 +221,33 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.unavailable_dates WHERE unavailable_date = p_preferred_date) THEN
     RETURN jsonb_build_object('ok', false, 'message', 'Sorry, this date is unavailable. Please choose another date.');
   END IF;
-  SELECT daily_booking_limit INTO booking_limit FROM public.business_settings WHERE id = true FOR UPDATE;
+  SELECT daily_booking_limit, home_service_fee
+    INTO booking_limit, home_service_fee_value
+    FROM public.business_settings
+    WHERE id = true
+    FOR UPDATE;
   SELECT COUNT(*) INTO existing_bookings FROM public.bookings
     WHERE details->>'preferred_date' = p_preferred_date::TEXT
       AND COALESCE(LOWER(status), 'pending') <> 'cancelled';
   IF existing_bookings >= booking_limit THEN
     RETURN jsonb_build_object('ok', false, 'message', 'Sorry, this day is fully booked. Please choose another date.');
   END IF;
-  INSERT INTO public.bookings (customer_name, phone, email, status, details)
-    VALUES (p_customer_name, p_phone, p_email, 'pending', jsonb_build_object('service', p_service, 'preferred_date', p_preferred_date::TEXT, 'notes', p_notes));
-  RETURN jsonb_build_object('ok', true);
+  IF p_appointment_type NOT IN ('studio', 'home') THEN
+    p_appointment_type := 'studio';
+  END IF;
+  total_amount := GREATEST(COALESCE(p_amount, 0), 0)
+    + CASE WHEN p_appointment_type = 'home' THEN COALESCE(home_service_fee_value, 0) ELSE 0 END;
+  INSERT INTO public.bookings (customer_name, phone, email, amount, currency, status, details, whatsapp_opt_in)
+    VALUES (p_customer_name, p_phone, p_email, total_amount, 'NGN', 'pending', jsonb_build_object('service', p_service, 'preferred_date', p_preferred_date::TEXT, 'notes', p_notes, 'appointment_type', p_appointment_type, 'home_address', CASE WHEN p_appointment_type = 'home' THEN NULLIF(TRIM(p_home_address), '') ELSE NULL END, 'base_price', GREATEST(COALESCE(p_amount, 0), 0), 'home_service_fee', CASE WHEN p_appointment_type = 'home' THEN COALESCE(home_service_fee_value, 0) ELSE 0 END, 'estimated_total', total_amount), COALESCE(p_whatsapp_opt_in, false))
+    RETURNING id INTO new_booking_id;
+  RETURN jsonb_build_object('ok', true, 'booking_id', new_booking_id, 'estimated_total', total_amount);
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.create_booking_request(TEXT, TEXT, TEXT, TEXT, DATE, TEXT) TO anon;
+GRANT EXECUTE ON FUNCTION public.create_booking_request(TEXT, TEXT, TEXT, TEXT, DATE, TEXT, BOOLEAN, NUMERIC, TEXT, TEXT) TO anon;
+
+DROP TRIGGER IF EXISTS booking_confirmation_whatsapp ON public.bookings;
+DROP FUNCTION IF EXISTS public.send_booking_confirmation_whatsapp();
 
 DROP POLICY IF EXISTS "Admin UI can read assets" ON public.assets;
 CREATE POLICY "Admin UI can read assets"

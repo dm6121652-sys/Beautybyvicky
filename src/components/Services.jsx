@@ -18,6 +18,12 @@ const services = [
     price: "Custom",
     description: "Bold, artistic makeup for fashion shoots and creative projects. Designed to look striking on camera under professional lighting.",
     image: "https://images.unsplash.com/photo-1616683693504-3ea7e9ad6fec?q=80&w=800&auto=format&fit=crop"
+  },
+  {
+    title: "Home Service",
+    price: "From ₦70,000",
+    description: "Premium makeup artistry brought to your location. The final amount may vary depending on distance, timing, and any additional logistics.",
+    image: "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?q=80&w=800&auto=format&fit=crop"
   }
 ];
 
@@ -33,10 +39,10 @@ export default function Services({ services: managedServices = services, onBook 
           <h1 className="text-4xl md:text-5xl font-serif font-bold text-[#3A2A20]">Our Services</h1>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-8">
           {managedServices.map((service, index) => (
-            <div key={index} className="bg-white rounded-3xl p-6 shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col">
-              <div className="relative w-full h-[220px] mb-6 rounded-2xl overflow-hidden">
+            <div key={index} className="flex min-h-[500px] flex-col rounded-3xl bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
+              <div className="relative mb-6 h-[240px] w-full overflow-hidden rounded-2xl">
                 <img 
                   src={service.image} 
                   alt={service.title}
@@ -44,16 +50,16 @@ export default function Services({ services: managedServices = services, onBook 
                 />
               </div>
               
-              <div className="flex justify-between items-baseline gap-3 mb-4">
-                <h3 className="text-xl font-serif font-semibold text-[#3A2A20]">{service.title}</h3>
-                {service.price && <span className="shrink-0 text-xs font-bold text-[#a35f65]">{service.price}</span>}
+              <div className="mb-4 flex min-h-[52px] items-start justify-between gap-4">
+                <h3 className="max-w-[65%] text-xl font-serif font-semibold leading-tight text-[#3A2A20]">{service.title}</h3>
+                {service.price && <span className="pt-1 text-right text-xs font-bold leading-tight text-[#a35f65]">{service.price}</span>}
               </div>
               
               <p className="font-sans text-[13px] leading-relaxed text-[#8C7A70] mb-8 flex-grow">
                 {service.description}
               </p>
               
-              <button onClick={() => onBook?.(service.title)} className="w-full rounded-full bg-[#3A2A20] py-3 text-[10px] font-sans tracking-widest uppercase text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#5a4032] hover:shadow-md">
+              <button onClick={() => onBook?.(service.title)} className="mt-auto w-full rounded-full bg-[#3A2A20] py-3 text-[10px] font-sans tracking-widest uppercase text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#5a4032] hover:shadow-md">
                 Book This Service
               </button>
             </div>

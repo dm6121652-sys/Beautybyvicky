@@ -1,5 +1,9 @@
 # React + Vite
 
+## Booking confirmation emails
+
+Booking confirmations will be sent from a secured Supabase Edge Function after Vicky signs in through Supabase Auth. The Resend API key is stored in the `EMAIL` Edge Function secret and must never be added to a `VITE_` variable or committed to this repository.
+
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
 Currently, two official plugins are available:
