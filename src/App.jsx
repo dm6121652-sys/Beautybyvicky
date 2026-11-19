@@ -6,6 +6,7 @@ import FAQ from './components/FAQ';
 import Booking from './components/Booking';
 import Footer from './components/Footer';
 import AdminPanel from './components/AdminPanel';
+import PwaInstall from './components/PwaInstall';
 import { supabase } from './lib/supabase';
 
 function Navbar() {
@@ -207,7 +208,7 @@ function App() {
     return () => { mounted = false }
   }, [])
 
-  if (isAdminPath) return <AdminPanel />
+  if (isAdminPath) return <><AdminPanel /><PwaInstall /></>
 
   return (
     <div className="font-serif">

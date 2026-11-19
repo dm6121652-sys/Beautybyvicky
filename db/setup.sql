@@ -181,8 +181,8 @@ CREATE POLICY "Vicky can manage business settings"
 DROP POLICY IF EXISTS "Vicky can manage public uploads" ON storage.objects;
 CREATE POLICY "Vicky can manage public uploads"
   ON storage.objects FOR ALL TO authenticated
-  USING (bucket_id = 'public' AND (auth.jwt() ->> 'email') = 'matthewvic217@gmail.com')
-  WITH CHECK (bucket_id = 'public' AND (auth.jwt() ->> 'email') = 'matthewvic217@gmail.com');
+  USING (bucket_id IN ('Public', 'public') AND (auth.jwt() ->> 'email') = 'matthewvic217@gmail.com')
+  WITH CHECK (bucket_id IN ('Public', 'public') AND (auth.jwt() ->> 'email') = 'matthewvic217@gmail.com');
 
 -- Atomically checks both blocked dates and capacity, then creates a request.
 -- This avoids two people taking the last slot at the same time.

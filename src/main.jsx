@@ -9,6 +9,10 @@ if (typeof window !== 'undefined' && typeof window.rounded === 'undefined') {
 }
 console.log('App starting...')
 
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(error => console.warn('Service worker registration failed', error)))
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <App />

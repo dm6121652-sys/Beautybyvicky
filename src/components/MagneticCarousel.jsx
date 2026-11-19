@@ -219,7 +219,7 @@ function __OriginkitBase_MagneticCarousel(props) {
             {items.map((img, i) => {
                 const { width, height } = sizeFor(i)
                 const blurred = open !== null && i !== open
-                const isVideo = img && img.src && (img.src.endsWith('.mp4') || img.src.endsWith('.webm') || img.type === 'video')
+                const isVideo = img && img.src && (/\.(mp4|webm|mov)(\?|$)/i.test(img.src) || img.type === 'video')
 
                 return (
                     <div
