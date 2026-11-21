@@ -245,9 +245,9 @@ function __OriginkitBase_MagneticCarousel(props) {
                             backgroundColor: img
                                 ? "transparent"
                                 : `hsl(${(i * 360) / count}, 70%, 58%)`,
-                            backgroundImage: !isVideo && img
-                                ? `url(${img.src})`
-                                : undefined,
+                            // The actual media element below renders the asset. Keeping
+                            // the URL out of backgroundImage avoids downloading images twice.
+                            backgroundImage: undefined,
                             backgroundSize: "cover",
                             backgroundPosition: "center",
                             backgroundRepeat: "no-repeat",
@@ -256,10 +256,11 @@ function __OriginkitBase_MagneticCarousel(props) {
                         {isVideo && (
                             <video
                                 src={img.src}
-                                autoPlay
+                                autoPlay={i === 0 || open === i}
                                 loop
                                 muted
                                 playsInline
+                                preload={i === 0 ? "metadata" : "none"}
                                 style={{
                                     width: "100%",
                                     height: "100%",

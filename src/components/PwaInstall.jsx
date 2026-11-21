@@ -6,12 +6,21 @@ export default function PwaInstall() {
   const [dismissed, setDismissed] = useState(() => localStorage.getItem('vicky-admin-install-dismissed') === 'true')
 
   useEffect(() => {
+    const manifest = document.createElement('link')
+    manifest.rel = 'manifest'
+    manifest.href = '/admin.webmanifest'
+    manifest.dataset.adminPwa = 'true'
+    document.head.appendChild(manifest)
+
     const onBeforeInstall = event => {
       event.preventDefault()
       setInstallEvent(event)
     }
     window.addEventListener('beforeinstallprompt', onBeforeInstall)
-    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall)
+      manifest.remove()
+    }
   }, [])
 
   if (dismissed || window.matchMedia('(display-mode: standalone)').matches) return null
