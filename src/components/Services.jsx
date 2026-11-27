@@ -46,7 +46,13 @@ export default function Services({ services: managedServices = services, onBook 
                 <img 
                   src={service.image} 
                   alt={service.title}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
+                  onError={event => {
+                    const original = service.originalImage
+                    if (original && event.currentTarget.src !== original) event.currentTarget.src = original
+                  }}
                 />
               </div>
               

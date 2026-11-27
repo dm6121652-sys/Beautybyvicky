@@ -72,6 +72,7 @@ Deno.serve(async request => {
   const details = booking.details || {}
   const service = escapeHtml(details.service || 'makeup appointment')
   const appointmentDate = escapeHtml(details.preferred_date || 'your requested date')
+  const appointmentTime = escapeHtml(details.preferred_time || 'to be confirmed')
   const appointmentType = details.appointment_type === 'home' ? 'Home Service' : 'Studio Service'
   const total = formatMoney(booking.amount)
   const subject = String(body.subject || 'Your Beauty by Vicky booking is confirmed').trim().slice(0, 180)
@@ -83,7 +84,7 @@ Deno.serve(async request => {
       from: sender,
       to: [booking.email],
       subject,
-      html: `<main style="font-family:Arial,sans-serif;color:#352223;line-height:1.6"><h1>Your booking is confirmed</h1><p>Hi ${escapeHtml(booking.customer_name || 'there')},</p><p>Your booking request has been confirmed by Vicky.</p><p><strong>Service:</strong> ${service}<br/><strong>Date:</strong> ${appointmentDate}<br/><strong>Appointment type:</strong> ${appointmentType}<br/><strong>Estimated total:</strong> ${total}</p><p style="white-space:pre-line">${escapeHtml(message)}</p><p>Beauty by Vicky</p></main>`,
+      html: `<main style="font-family:Arial,sans-serif;color:#352223;line-height:1.6"><h1>Your booking is confirmed</h1><p>Hi ${escapeHtml(booking.customer_name || 'there')},</p><p>Your booking request has been confirmed by Vicky.</p><p><strong>Service:</strong> ${service}<br/><strong>Date:</strong> ${appointmentDate}<br/><strong>Time:</strong> ${appointmentTime}<br/><strong>Appointment type:</strong> ${appointmentType}<br/><strong>Estimated total:</strong> ${total}</p><p style="white-space:pre-line">${escapeHtml(message)}</p><p>Beauty by Vicky</p></main>`,
     }),
   })
   if (!emailResponse.ok) {

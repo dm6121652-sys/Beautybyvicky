@@ -261,6 +261,7 @@ function __OriginkitBase_MagneticCarousel(props) {
                                 muted
                                 playsInline
                                 preload={i === 0 ? "metadata" : "none"}
+                                fetchPriority={i === 0 ? "high" : "low"}
                                 style={{
                                     width: "100%",
                                     height: "100%",
@@ -278,6 +279,9 @@ function __OriginkitBase_MagneticCarousel(props) {
                             <img
                                 src={img.src}
                                 alt="carousel"
+                                loading={i === 0 ? "eager" : "lazy"}
+                                fetchPriority={i === 0 ? "high" : "low"}
+                                decoding="async"
                                 style={{
                                     width: "100%",
                                     height: "100%",

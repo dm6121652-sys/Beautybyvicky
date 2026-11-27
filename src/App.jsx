@@ -1,5 +1,5 @@
 import React from 'react';
-import MagneticCarousel, { DEFAULT_IMAGES } from './components/MagneticCarousel';
+import MagneticCarousel from './components/MagneticCarousel';
 import About from './components/About';
 import Services, { defaultServices } from './components/Services';
 import FAQ from './components/FAQ';
@@ -8,6 +8,13 @@ import Footer from './components/Footer';
 import AdminPanel from './components/AdminPanel';
 import PwaInstall from './components/PwaInstall';
 import { supabase } from './lib/supabase';
+
+const isVideoUrl = url => /\.(mp4|webm|mov)(\?|$)/i.test(url || '')
+const optimizedImageUrl = (url, width = 1000) => {
+  if (!url || isVideoUrl(url) || !url.includes('/storage/v1/object/public/')) return url
+  const transformed = url.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/')
+  return `${transformed}${transformed.includes('?') ? '&' : '?'}width=${width}&quality=78`
+}
 
 function Navbar() {
   const [scrollY, setScrollY] = React.useState(0);
@@ -92,7 +99,7 @@ function Hero({ images }) {
   }, []);
 
   const isMobile = winWidth < 768
-  const heroImages = isMobile ? [images?.[0] || DEFAULT_IMAGES[0]] : images
+  const heroImages = isMobile ? images?.slice(0, 1) : images
 
   return (
     <div className="relative w-full h-screen overflow-hidden bg-black">
@@ -100,11 +107,7 @@ function Hero({ images }) {
 
       {/* Background Carousel */}
       <div className="absolute inset-0">
-        <MagneticCarousel
-          images={heroImages}
-          collapsedWidth={isMobile ? winWidth : winWidth / 5}
-          hoverWidth={isMobile ? winWidth : (winWidth / 5) * 1.5}
-        />
+        {heroImages?.length ? <MagneticCarousel images={heroImages} collapsedWidth={isMobile ? winWidth : winWidth / 5} hoverWidth={isMobile ? winWidth : (winWidth / 5) * 1.5} /> : <div className="h-full w-full animate-pulse bg-[#3A2A20]" />}
       </div>
 
       {/* Overlay Text */}
@@ -122,7 +125,9 @@ function Hero({ images }) {
 }
 
 function App() {
-  const [magImages, setMagImages] = React.useState(DEFAULT_IMAGES)
+  // Do not show bundled fallback photos while the current admin media is loading.
+  // That prevents the noticeable "old image, then new image" flash on first visit.
+  const [magImages, setMagImages] = React.useState(null)
   const [services, setServices] = React.useState(defaultServices)
   const [selectedService, setSelectedService] = React.useState('')
   const [isAdminPath, setIsAdminPath] = React.useState(typeof window !== 'undefined' && window.location.hash === '#admin')
@@ -142,7 +147,8 @@ function App() {
           title: service.title,
           price: service.price,
           description: service.description,
-          image: service.image_url || defaultServices[index % defaultServices.length].image
+          image: optimizedImageUrl(service.image_url, 800) || defaultServices[index % defaultServices.length].image,
+          originalImage: service.image_url || defaultServices[index % defaultServices.length].image
         })))
       })
     }
@@ -160,15 +166,12 @@ function App() {
     let mounted = true
     async function loadMag() {
       try {
-        console.log('supabase client at loadMag:', supabase)
-        console.log('supabase.from type:', supabase && typeof supabase.from)
         if (!supabase || typeof supabase.from !== 'function') {
           console.warn('Supabase client not available or invalid in loadMag')
           return
         }
 
         const res = await supabase.from('assets').select('key,url')
-        console.log('supabase assets response:', res)
         if (!res || typeof res !== 'object') {
           console.warn('Unexpected response from Supabase when loading assets:', res)
           return
@@ -182,23 +185,18 @@ function App() {
         if (!mounted) return
         if (!Array.isArray(data)) {
           console.warn('Supabase returned non-array data for assets:', data)
-          // fall back to defaults
-          setMagImages(DEFAULT_IMAGES.slice(0,5))
+          setMagImages([])
           return
         }
         const map = {}
         data.forEach(a => { if (a && a.key) map[a.key] = a.url })
-        console.log('Loaded asset map for magnetic images:', map)
-        // Build images array safely
-        const base = Array.isArray(DEFAULT_IMAGES) ? DEFAULT_IMAGES.slice(0,5) : []
+        // Use only the live URLs from the admin panel. Rendering the local
+        // defaults first caused visitors to briefly see old media.
         const images = []
         for (let idx = 0; idx < 5; idx++) {
           const key = `magnetic_${idx}`
-          if (map[key]) images.push({ src: map[key] })
-          else if (base[idx]) images.push(base[idx])
-          else images.push({ src: '' })
+          if (map[key]) images.push({ src: optimizedImageUrl(map[key], 1000) })
         }
-        console.log('Final images array for carousel:', images)
         setMagImages(images)
       } catch (e) {
         console.error('Error loading magnetic images', e)
