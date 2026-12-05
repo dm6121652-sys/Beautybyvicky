@@ -30,13 +30,16 @@ export default function About() {
 
           <div className="space-y-5 font-sans text-[13px] leading-relaxed text-[#8C7A70]">
             <p>
-              As the lead makeup artist at Beauty by Vicky, I've spent over 5 years helping women look and feel their absolute best.
+              Beauty by Vicky is a professional makeup artistry and beauty brand dedicated to enhancing women’s natural beauty through creativity, expertise and personalised service
             </p>
             <p>
-              I specialize in everything from soft, radiant glam to bold bridal looks — ensuring flawless, timeless makeup that enhances your natural beauty and photographs beautifully in any light.
+              Led by Victoria, a professional makeup artist and hairstylist with over 7 years of industry experience, the brand specialises in creating beautiful, timeless looks ranging from soft, radiant glam to sophisticated bridal makeup.
             </p>
             <p>
-              My passion is creating personalized beauty experiences that celebrate your unique features. Every appointment begins with a conversation, so we can craft a look that leaves you feeling more confident than when you arrived.
+              At Beauty by Vicky, we believe beauty is personal. Every woman has unique features, preferences and a sense of style, and our approach is centred on understanding these details to create looks that complement her individuality.
+            </p>
+            <p>
+              Beyond the finished look, we are committed to providing a thoughtful and comfortable beauty experience, ensuring every client feels confident, beautiful and authentically herself.
             </p>
           </div>
 
@@ -86,4 +89,3 @@ export default function About() {
     </div>
   );
 }
-

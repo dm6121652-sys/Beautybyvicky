@@ -27,7 +27,7 @@ This folder contains the setup notes for Vicky's customer-facing WhatsApp assist
    - `WHATSAPP_APP_SECRET` — from Meta App Dashboard > App Settings > Basic.
    - `WHATSAPP_ACCESS_TOKEN` — a permanent/system-user WhatsApp Cloud API token.
    - `WHATSAPP_PHONE_NUMBER_ID` — from Meta WhatsApp API Setup.
-   - `WEBSITE_URL` — the public website URL, for example `https://beautybyvicky.com`.
+   - `WEBSITE_URL` — the public website URL, for example `https://beautybyvicky.org`.
 
 3. Deploy with:
 

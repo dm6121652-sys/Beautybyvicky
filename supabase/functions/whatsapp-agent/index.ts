@@ -85,7 +85,7 @@ Deno.serve(async request => {
   const appSecret = Deno.env.get('WHATSAPP_APP_SECRET')
   const accessToken = Deno.env.get('WHATSAPP_ACCESS_TOKEN')
   const phoneNumberId = Deno.env.get('WHATSAPP_PHONE_NUMBER_ID')
-  const websiteUrl = Deno.env.get('WEBSITE_URL') || 'https://beautybyvicky.com'
+  const websiteUrl = Deno.env.get('WEBSITE_URL') || 'https://beautybyvicky.org'
 
   if (request.method === 'GET') {
     const url = new URL(request.url)
